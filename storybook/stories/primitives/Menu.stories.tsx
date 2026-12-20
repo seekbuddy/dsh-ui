@@ -230,13 +230,13 @@ const meta = {
   parameters: {
     docs: {
       description: {
-        component: `锚定下拉菜单：\`anchor\` 是触发元素（就地渲染），\`items\` 是 \`MenuEntry[]\`——普通行 \`MenuItem\`（可带 \`icon\` / \`disabled\` / \`danger\` / \`submenu\`）、分隔线 \`{ type: 'separator' }\`、标题行 \`{ type: 'label', text }\`。**open 与选中完全受控**：\`open\` / \`onClose\`（外点、Escape）/ \`onSelect(id)\` 由调用方持有，\`selectedId\` 单选打勾、\`selectedIds\` 多组独立选项。\`side\`（\`bottom\` 默认 / \`top\` / \`right\`）与 \`align\`（\`start\` / \`end\`）定位；\`portal\` 把列表渲染到 body 并按锚点 rect 定 fixed 位置，祖先有 overflow 裁剪时用它；\`footer\` 钉在滚动区下方；\`dense\` / \`compact\` 收紧行距与字号；\`closeOnPointerLeave\` 让指针离开后经宽限期自动关。上游同步件，源码不改。
+        component: `锚定下拉菜单：\`anchor\` 是触发元素（就地渲染），\`items\` 是 \`MenuEntry[]\`——普通行 \`MenuItem\`（可带 \`icon\` / \`disabled\` / \`danger\` / \`submenu\`）、分隔线 \`{ type: 'separator' }\`、标题行 \`{ type: 'label', text }\`。**open 与选中完全受控**：\`open\` / \`onClose\`（外点、Escape）/ \`onSelect(id)\` 由调用方持有，\`selectedId\` 单选打勾、\`selectedIds\` 多组独立选项。\`side\`（\`bottom\` 默认 / \`top\` / \`right\`）与 \`align\`（\`start\` / \`end\`）定位；\`portal\` 把列表渲染到 body，用 CSS Anchor Positioning 跟随锚点（浏览器必须支持），祖先有 overflow 裁剪时用它；外部锚点传 \`anchorRef\`，按坐标打开传 \`anchorPoint\`（\`dsh-v0.3.0-rc.4\` 起取代 \`getAnchorRect\`）；\`footer\` 钉在滚动区下方；\`dense\` / \`compact\` 收紧行距与字号；\`closeOnPointerLeave\` 让指针离开后经宽限期自动关。上游同步件，源码不改。
 
 **什么时候用**：一个触发器下挂多条操作或选项（会话行的「…」、模型选择、视图选项）。
 
 **什么时候不用**：只有一两个动作直接放 \`Button\`；平铺可见的筛选用 \`Pill\`；视图切换用扩展层 Tabs；需要表单的弹层用 \`Modal\`。
 
-**可访问性**：列表 \`role="menu"\`，每行原生 \`<button role="menuitem">\`，disabled 走原生禁用；带子菜单的行有 \`aria-haspopup="menu"\` + \`aria-expanded\`；分隔线 \`role="separator"\`；标题行 \`role="presentation"\`（非交互）。Escape 关闭由组件处理；行间方向键导航上游未实现，Tab 顺序即 DOM 顺序。触发按钮的 \`aria-expanded\` 需要调用方自己加。
+**可访问性**：列表 \`role="menu"\`，每行原生 \`<button role="menuitem">\`，disabled 走原生禁用；带子菜单的行有 \`aria-haspopup="menu"\` + \`aria-expanded\`；分隔线 \`role="separator"\`；标题行 \`role="presentation"\`（非交互）。Escape 关闭由组件处理；行间用上下方向键、Home / End 移动。触发按钮的 \`aria-expanded\` 需要调用方自己加。
 
 **注意**：\`side="right"\` 只在 \`portal\` 模式下生效——就地模式没有对应的 CSS 定位，会退回到 bottom；带 \`submenu\` 的菜单不套视口高度上限（overflow 裁剪会切掉侧卡）。
 
@@ -262,7 +262,9 @@ const meta = {
     anchor: { control: false },
     items: { control: false },
     footer: { control: false },
-    getAnchorRect: { control: false },
+    anchorRef: { control: false },
+    anchorPoint: { control: false },
+    search: { control: false },
     onSelect: { control: false },
     onClose: { control: false },
   },
@@ -356,3 +358,76 @@ const SHORTCUT_ITEMS: readonly MenuEntry[] = [
 export const WithShortcuts: Story = {
   args: { items: SHORTCUT_ITEMS },
 }
+
+/** 受控搜索：组件只负责搜索框与键盘，过滤由调用方做。 */
+function SearchMenu(props: MenuProps) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const items = LONG_ITEMS.filter((item) => 'label' in item && String(item.label).includes(query))
+  const close = () => {
+    setOpen(false)
+    setQuery('')
+  }
+  return (
+    <Menu
+      {...props}
+      portal
+      items={items}
+      maxVisibleRows={6}
+      search={{
+        label: '搜索会话',
+        clearLabel: '清空',
+        value: query,
+        onChange: setQuery,
+        emptyMessage: '没有匹配的会话',
+      }}
+      open={open}
+      onClose={close}
+      onSelect={close}
+      anchor={
+        <Button variant="outline" icon={<IconChevronDownOutlineRegular />} onClick={() => setOpen((o) => !o)}>
+          选择会话
+        </Button>
+      }
+    />
+  )
+}
+
+/** `search` + `maxVisibleRows`：顶部搜索框，列表最多露出 6 行，其余滚动。Enter 选中第一条可用结果。 */
+export const WithSearch: Story = { render: (args) => <SearchMenu {...args} /> }
+
+/** `anchorPoint`：在虚线区域里点右键，菜单按指针坐标打开。 */
+function ContextMenuDemo(props: MenuProps) {
+  const [point, setPoint] = useState<{ x: number; y: number } | undefined>(undefined)
+  const [open, setOpen] = useState(false)
+  return (
+    <div
+      onContextMenu={(event) => {
+        event.preventDefault()
+        setPoint({ x: event.clientX, y: event.clientY })
+        setOpen(true)
+      }}
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        height: 160,
+        border: '1px dashed var(--dsw-alias-border-l3)',
+        borderRadius: 8,
+      }}
+    >
+      在这里点右键
+      <Menu
+        {...props}
+        portal
+        contextual
+        anchor={null}
+        anchorPoint={point}
+        open={open}
+        onClose={() => setOpen(false)}
+        onSelect={() => setOpen(false)}
+      />
+    </div>
+  )
+}
+
+export const AtPointer: Story = { render: (args) => <ContextMenuDemo {...args} /> }

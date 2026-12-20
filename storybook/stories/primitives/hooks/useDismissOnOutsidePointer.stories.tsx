@@ -1,7 +1,7 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Button, useAnchoredPosition, useDismissOnOutsidePointer } from '@seekbuddy/dsh-ui'
+import { Button, useDismissOnOutsidePointer } from '@seekbuddy/dsh-ui'
 
 const surface: CSSProperties = {
   boxSizing: 'border-box',
@@ -18,7 +18,7 @@ const surface: CSSProperties = {
 const status: CSSProperties = { font: 'var(--dsw-font-xs-13)', color: 'var(--dsw-alias-label-secondary)' }
 
 interface DismissOnOutsidePointerDemoProps {
-  /** 面板渲染位置：`inline` 就在触发器旁的容器里；`portal` 用 createPortal 挂到 body（配合 useAnchoredPosition 定位）。 */
+  /** 面板渲染位置：`inline` 就在触发器旁的容器里；`portal` 用 createPortal 挂到 body（打开时按触发器位置定位一次）。 */
   panel: 'inline' | 'portal'
   /** 面板 portal 到 body 时，是否把面板 ref 作为第四个参数传给 hook，让点击面板内部不算"外部"。 */
   countPortalAsInside: boolean
@@ -33,7 +33,12 @@ function DismissOnOutsidePointerDemo({ panel, countPortalAsInside }: DismissOnOu
   const [count, setCount] = useState(0)
   const isPortal = panel === 'portal'
   useDismissOnOutsidePointer(rootRef, open, setOpen, isPortal && countPortalAsInside ? portalRef : undefined)
-  const position = useAnchoredPosition({ open: isPortal && open, anchorRef, panelRef: portalRef, gap: 6, margin: 12 })
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
+  // 演示只在打开时量一次；真实浮层用 Menu，或自己写 CSS Anchor Positioning。
+  useLayoutEffect(() => {
+    const rect = isPortal && open ? anchorRef.current?.getBoundingClientRect() : undefined
+    setPosition(rect === undefined ? null : { left: rect.left, top: rect.bottom + 6 })
+  }, [isPortal, open])
 
   const body = (
     <>

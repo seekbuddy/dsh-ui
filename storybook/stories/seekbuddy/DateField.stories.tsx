@@ -30,7 +30,7 @@ const meta = {
       description: {
         component: `单日期触发框（效果图 \`design/date-picker.png\` 上方的输入框 + 日历图标）：点开是 \`DatePicker\` 面板，点格或「今天」即回调并关闭，焦点回到触发框。触发框几何照上游 \`Input\`，显示值默认 \`YYYY/MM/DD\`（\`formatValue\` 可换）。
 
-**关闭**：Escape（焦点回触发框）、点外面（焦点留在原处）、Tab 离开面板。**可访问性**：触发器 \`aria-haspopup="dialog" aria-expanded aria-controls\`，可访问名 = 显示值 + \`labels.open\`；弹层 \`role="dialog"\` 由上游 \`useAnchoredPosition\` 钉在下方、\`useDismissOnOutsidePointer\` 外点关闭。
+**关闭**：Escape（焦点回触发框）、点外面（焦点留在原处）、Tab 离开面板。**可访问性**：触发器 \`aria-haspopup="dialog" aria-expanded aria-controls\`，可访问名 = 显示值 + \`labels.open\`；弹层 \`role="dialog"\` 由扩展层内部的定位 hook 钉在下方、\`useDismissOnOutsidePointer\` 外点关闭。
 
 **相关 token**：触发框 \`--dsw-alias-border-l4\` / focus \`--dsw-alias-brand-primary\` / 底 \`--dsw-alias-bg-layer-1\`；占位 \`--dsw-alias-label-dimmed\`；图标 \`--dsw-alias-label-tertiary\`；卡片 \`--dsw-specific-menu\` + \`--dsw-elevation-prominent\`。`,
       },

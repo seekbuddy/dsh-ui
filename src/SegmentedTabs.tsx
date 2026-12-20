@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import clsx from 'clsx'
 import { Pill } from './Pill.tsx'
@@ -9,6 +10,45 @@ export interface SegmentedTab<Value extends string = string> {
   label: ReactNode
   id: string
   panelId: string
+}
+
+/** One tab button; its own component keeps the click and key handlers stable. */
+function SegmentedTabButton<Value extends string>({
+  item,
+  index,
+  value,
+  onSelect,
+  onKeyDown,
+}: {
+  readonly item: SegmentedTab<Value>
+  readonly index: number
+  readonly value: Value
+  readonly onSelect: (value: Value) => void
+  readonly onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, index: number) => void
+}) {
+  const select = useCallback((): void => {
+    onSelect(item.value)
+  }, [item.value, onSelect])
+  const keydown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>): void => {
+      onKeyDown(event, index)
+    },
+    [index, onKeyDown],
+  )
+  return (
+    <Pill
+      id={item.id}
+      role="tab"
+      className={css.tab}
+      aria-selected={value === item.value}
+      aria-controls={item.panelId}
+      tabIndex={value === item.value ? 0 : -1}
+      onClick={select}
+      onKeyDown={keydown}
+    >
+      {item.label}
+    </Pill>
+  )
 }
 
 /**
@@ -39,33 +79,36 @@ export function SegmentedTabs<Value extends string>({
 }): ReactNode {
   const selectedIndex = items.findIndex((item) => item.value === value)
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let next: number
-    switch (event.key) {
-      case 'ArrowLeft':
-        next = (index + items.length - 1) % items.length
-        break
-      case 'ArrowRight':
-        next = (index + 1) % items.length
-        break
-      case 'Home':
-        next = 0
-        break
-      case 'End':
-        next = items.length - 1
-        break
-      default:
-        return
-    }
-    event.preventDefault()
-    event.stopPropagation()
-    const tablist = event.currentTarget.parentElement
-    const nextItem = items[next]
-    /* v8 ignore next -- the event comes from a mounted direct child and next is bounded by non-empty items. */
-    if (tablist === null || nextItem === undefined) return
-    tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]').item(next).focus()
-    onChange(nextItem.value)
-  }
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+      let next: number
+      switch (event.key) {
+        case 'ArrowLeft':
+          next = (index + items.length - 1) % items.length
+          break
+        case 'ArrowRight':
+          next = (index + 1) % items.length
+          break
+        case 'Home':
+          next = 0
+          break
+        case 'End':
+          next = items.length - 1
+          break
+        default:
+          return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      const tablist = event.currentTarget.parentElement
+      const nextItem = items[next]
+      /* v8 ignore next -- the event comes from a mounted direct child and next is bounded by non-empty items. */
+      if (tablist === null || nextItem === undefined) return
+      tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]').item(next).focus()
+      onChange(nextItem.value)
+    },
+    [items, onChange],
+  )
 
   return (
     <div
@@ -84,23 +127,14 @@ export function SegmentedTabs<Value extends string>({
         }}
       />
       {items.map((item, index) => (
-        <Pill
+        <SegmentedTabButton
           key={item.value}
-          id={item.id}
-          role="tab"
-          className={css.tab}
-          aria-selected={value === item.value}
-          aria-controls={item.panelId}
-          tabIndex={value === item.value ? 0 : -1}
-          onClick={() => {
-            onChange(item.value)
-          }}
-          onKeyDown={(event) => {
-            onKeyDown(event, index)
-          }}
-        >
-          {item.label}
-        </Pill>
+          item={item}
+          index={index}
+          value={value}
+          onSelect={onChange}
+          onKeyDown={onKeyDown}
+        />
       ))}
     </div>
   )

@@ -6,12 +6,13 @@ the names only to describe compatibility, and ships none of DeepSeek's brand ass
 
 ## DeepSeek Harness UI primitives and theme
 
-Everything under `src/` except `src/seekbuddy/` is a copy of the DeepSeek Harness web UI primitives and
+Everything under `src/` except `src/seekbuddy/`, plus `src/seekbuddy/useAnchoredPosition.ts` and
+`src/seekbuddy/overlay-top-margin.ts` (from `dsh-v0.2.2-rc.1`), is a copy of the DeepSeek Harness web UI primitives and
 theme sheets, with the local adaptations listed in `UPSTREAM.md`.
 
 - Upstream repository: https://github.com/deepseek-ai/deepseek-harness
-- Tag: `dsh-v0.2.2-rc.1`, commit `66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db`
-- `packages/client/ui-primitives/src` → `src/` (components, CSS Modules, icons, Markdown renderer)
+- Tag: `dsh-v0.3.0-rc.4`, commit `22a53e17f6b4c38096bfa655da76c46f2f9887b3`
+- `packages/client/ui-primitives/src/client` → `src/` (components, CSS Modules, icons, Markdown renderer)
 - `packages/client/ui-theme/src/styles` → `src/styles/` (`base.css`, `corner-shape.css`,
   `design-platform.css`, `focus.css`, `onboarding.css`, `scrollbar.css`, `gradient-shadow-text.css`,
   `shiki.css`)

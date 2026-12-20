@@ -47,7 +47,7 @@ export function useImageDrag(
         : { kind: 'blob', blob: original, name, mediaType: original.type, resourceAddress },
     [src, name, original, resourceAddress],
   )
-  const state = useRef<Preparation>()
+  const state = useRef<Preparation>(undefined)
   const dragged = useRef(false)
   const release = useCallback((): void => {
     const previous = state.current

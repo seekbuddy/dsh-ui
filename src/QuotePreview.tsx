@@ -1,6 +1,5 @@
 /** Shared compact presentation for draft and sent text quotes. */
 
-import { useLayoutEffect, useRef, useState } from 'react'
 import type { JSX, MouseEvent as ReactMouseEvent } from 'react'
 import { IconCloseOutlineRegular } from './icons/index.tsx'
 import { HoverCard } from './HoverCard.tsx'
@@ -31,39 +30,36 @@ export interface QuotePreviewRemoval {
   readonly onRemove: () => void
 }
 
+/** Owner-supplied readable form of a quote whose exact text is long structured content. */
+export interface QuoteSummary {
+  /** Short inline label shown before `body` in place of the exact text; assistive technology reads `title` and `detail` instead. */
+  readonly label: string
+  /** First popover line, such as a file path; also the label's accessible text. */
+  readonly title: string
+  /** Secondary popover line, such as a line range. */
+  readonly detail?: string | undefined
+  /** Main text, such as a user's comment, shown inline after `label` and in full in the popover. */
+  readonly body: string
+}
+
 /** Presentation inputs for one compact quote excerpt. */
 export interface QuotePreviewProps {
-  /** Exact selected text rendered inline and exposed in a popover while clipped. */
+  /** Exact selected text rendered inline on one ellipsized line and in full in the popover, unless `summary` replaces it. */
   readonly text: string
+  /** Readable replacement for `text`: its label and body render inline and the popover shows its fields. */
+  readonly summary?: QuoteSummary | undefined
   /** Composer-only removal action; omit for inert sent quotes. */
   readonly removal?: QuotePreviewRemoval | undefined
 }
 
 /**
  * Render one width-capped quote preview shared by editable drafts and sent messages.
- * Clipped excerpts open a content-sized, scrollable popover that fits within the viewport.
- * @param props - selected text and optional localized removal action.
- * @returns a non-navigating quote preview with a full-text popover only while clipped.
+ * CSS ellipsizes the single inline line; hovering opens a content-sized, scrollable popover that fits within the viewport.
+ * The popover opens whether or not the line is clipped, so mounting a quote reads no layout.
+ * @param props - selected text, optional summary, and optional localized removal action.
+ * @returns a non-navigating quote preview with a full-text or summary popover.
  */
-export function QuotePreview({ text, removal }: QuotePreviewProps): JSX.Element {
-  const sourceRef = useRef<HTMLSpanElement | null>(null)
-  const [truncated, setTruncated] = useState(false)
-  useLayoutEffect(() => {
-    const source = sourceRef.current
-    /* v8 ignore next -- the ref is attached before layout effects run. */
-    if (source === null) return
-    const measure = () => {
-      const clipped = source.scrollWidth > source.clientWidth
-      setTruncated(clipped)
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(source)
-    return () => {
-      observer.disconnect()
-    }
-  }, [text])
+export function QuotePreview({ text, summary, removal }: QuotePreviewProps): JSX.Element {
   const remove = (event: ReactMouseEvent<HTMLButtonElement>): void => {
     event.preventDefault()
     event.stopPropagation()
@@ -93,8 +89,18 @@ export function QuotePreview({ text, removal }: QuotePreviewProps): JSX.Element 
           <IconCloseOutlineRegular size={12} className={css.closeMark} />
         </button>
       )}
-      <span ref={sourceRef} className={css.source} data-quote-preview-text="">
-        {text}
+      <span className={css.source} data-quote-preview-text="">
+        {summary === undefined ? (
+          text
+        ) : (
+          <>
+            <span aria-hidden="true">{summary.label}</span>
+            <span className={css.visuallyHidden}>
+              {summary.detail === undefined ? summary.title : `${summary.title} ${summary.detail}`}
+            </span>{' '}
+            <span className={css.inlineBody}>{summary.body}</span>
+          </>
+        )}
       </span>
     </span>
   )
@@ -104,12 +110,19 @@ export function QuotePreview({ text, removal }: QuotePreviewProps): JSX.Element 
       grouped
       fitContent
       openDelayMs={0}
-      disabled={!truncated}
       anchor={preview}
       content={
-        <span className={css.popoverText} data-quote-popover="" aria-hidden="true">
-          {text}
-        </span>
+        summary === undefined ? (
+          <span className={css.popoverText} data-quote-popover="" aria-hidden="true">
+            {text}
+          </span>
+        ) : (
+          <span className={css.summary} data-quote-popover="" aria-hidden="true">
+            <span className={css.summaryTitle}>{summary.title}</span>
+            {summary.detail !== undefined && <span className={css.summaryDetail}>{summary.detail}</span>}
+            <span className={css.summaryBody}>{summary.body}</span>
+          </span>
+        )
       }
     />
   )

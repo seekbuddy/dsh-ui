@@ -24,7 +24,7 @@ const meta = {
 **什么时候不用**：一句话的短提示用 \`Tooltip\`；需要可点击的操作列表用 \`Menu\`；需要用户明确关闭的内容用 \`Modal\`——HoverCard 自身没有任何关闭控件，只靠指针离开关闭。
 **可访问性**：纯预览时卡片没有角色，只是可读可选的浮层；给了 \`copyText\` 后卡片是 \`role="button"\`、可 Tab 聚焦，可访问名是 \`\`\`\${copyLabel}: \${copyText}\`\`\`，复制成功通过锚点旁的 \`role="status"\` 播报 \`copiedLabel\`。锚点内部按下（行点击、菜单触发）立即关卡；宿主把 \`disabled\` 翻 true（菜单打开、拖拽开始）也立即关。
 **pointer grace**：指针离开锚点不会立刻关——有 200ms 宽限（\`POINTER_GRACE_MS\`），足够穿过锚点到卡片的 8px 间隙；停在卡片上或回到锚点都取消关闭，真正离开 200ms 后才收。
-**相关 token**：\`--dsw-shadow-lv3\`（卡片投影）、\`--dsw-alias-state-business-primary\`（可复制卡片的焦点环）。卡片底色是组件级变量 \`--dsw-hovercard-bg\`（figma 定值，明暗两套相同）、文字固定白色，不随主题变。`,
+**相关 token**：\`--dsw-shadow-lv3\`（卡片投影）、\`--dsw-alias-state-business-primary\`（可复制卡片的焦点环）。卡片底色 \`--dsw-alias-hovercard-bg\`、文字 \`--dsw-alias-hovercard-label-primary\`，明暗两套同为深底白字；默认的 \`variant="compact"\` 可用 \`surface="theme"\` 换成跟随主题的底色。`,
       },
     },
   },

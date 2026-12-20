@@ -125,6 +125,12 @@ function JsonCopyAction({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const state = snapshot?.state ?? 'idle'
   const object = typeof target.value === 'object' && target.value !== null
+  const selectCopyMode = useCallback(
+    (mode: string): void => {
+      void onCopy(target, mode as CopyMode)
+    },
+    [onCopy, target],
+  )
   const copyTitle =
     state === 'copied'
       ? labels.copied
@@ -161,11 +167,9 @@ function JsonCopyAction({
             </button>
           }
           items={object ? objectCopyMenuItems(labels) : valueCopyMenuItems(labels)}
-          onSelect={(mode) => {
-            void onCopy(target, mode as CopyMode)
-          }}
+          onSelect={selectCopyMode}
           onClose={onClose}
-          getAnchorRect={() => (buttonRef.current as HTMLButtonElement).getBoundingClientRect()}
+          anchorRef={buttonRef}
         />
       )}
     </span>
@@ -524,10 +528,15 @@ function JsonTreeNode({
   const entries = container ? entriesOf(value) : []
   const expandable = entries.length > 0
 
-  const toggle = () => {
+  const toggle = useCallback(() => {
     setExpanded((current) => !current)
     claimFocus(expanderRef.current as HTMLSpanElement)
-  }
+  }, [])
+
+  const renderStringCopy = useCallback(
+    (persistent?: boolean) => renderCopy?.({ path, value }, persistent),
+    [path, renderCopy, value],
+  )
 
   const onExpanderKeyDown = (event: ReactKeyboardEvent<HTMLSpanElement>) => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
@@ -565,7 +574,7 @@ function JsonTreeNode({
         value={value}
         labels={labels}
         lastElement={lastElement}
-        renderCopy={renderCopy === undefined ? undefined : (persistent) => renderCopy({ path, value }, persistent)}
+        renderCopy={renderCopy === undefined ? undefined : renderStringCopy}
       />,
     )
   }
@@ -721,18 +730,18 @@ export function JsonTree({
   const [copyStore] = useState(createCopyStore)
   const [tabStopId, setTabStopId] = useState<string | null>(initialTabStopId)
 
-  const setActiveRow = (row: HTMLElement | undefined) => {
+  const setActiveRow = useCallback((row: HTMLElement | undefined) => {
     activeRowRef.current?.removeAttribute('data-json-copy-active')
     activeRowRef.current = row
     row?.setAttribute('data-json-copy-active', '')
-  }
+  }, [])
 
-  const clearCopyTarget = () => {
+  const clearCopyTarget = useCallback(() => {
     copySequence.current += 1
     if (resetTimer.current !== undefined) clearTimeout(resetTimer.current)
     setActiveRow(undefined)
     copyStore.set(undefined)
-  }
+  }, [copyStore, setActiveRow])
 
   useEffect(
     () => () => {
@@ -748,12 +757,15 @@ export function JsonTree({
     setTabStopId(initialTabStopId)
   }, [data, expandTopLevel, initialTabStopId])
 
-  const handleRowHover = (row: HTMLElement, target: RowTarget) => {
-    if (!copyable || copyStore.get()?.menuOpen) return
-    if (activeRowRef.current === row) return
-    setActiveRow(row)
-    copyStore.set({ id: pathId(target.path), target, state: 'idle', menuOpen: false })
-  }
+  const handleRowHover = useCallback(
+    (row: HTMLElement, target: RowTarget) => {
+      if (!copyable || copyStore.get()?.menuOpen) return
+      if (activeRowRef.current === row) return
+      setActiveRow(row)
+      copyStore.set({ id: pathId(target.path), target, state: 'idle', menuOpen: false })
+    },
+    [copyStore, copyable, setActiveRow],
+  )
 
   const handleRootMouseOver = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (!copyable || copyStore.get()?.menuOpen) return
@@ -762,45 +774,50 @@ export function JsonTree({
     if (event.target.closest('[data-json-copy-button]') === null) clearCopyTarget()
   }
 
-  const copy = async (target: RowTarget, mode: CopyMode) => {
-    const sequence = ++copySequence.current
-    const snapshot: CopySnapshot = {
-      id: pathId(target.path),
-      target,
-      state: 'idle',
-      menuOpen: false,
-    }
-    copyStore.set(snapshot)
-    let state: CopySnapshot['state']
-    try {
-      await navigator.clipboard.writeText(copyText(target, mode))
-      state = 'copied'
-    } catch {
-      state = 'failed'
-    }
-    const current = copyStore.get()
-    if (sequence !== copySequence.current || current?.target !== target) return
-    copyStore.set({ ...current, state })
-    if (resetTimer.current !== undefined) clearTimeout(resetTimer.current)
-    resetTimer.current = setTimeout(() => {
+  const copy = useCallback(
+    async (target: RowTarget, mode: CopyMode) => {
+      const sequence = ++copySequence.current
+      const snapshot: CopySnapshot = {
+        id: pathId(target.path),
+        target,
+        state: 'idle',
+        menuOpen: false,
+      }
+      copyStore.set(snapshot)
+      let state: CopySnapshot['state']
+      try {
+        await navigator.clipboard.writeText(copyText(target, mode))
+        state = 'copied'
+      } catch {
+        state = 'failed'
+      }
       const current = copyStore.get()
-      if (current?.target === target) copyStore.set({ ...current, state: 'idle' })
-    }, 1_500)
-  }
+      if (sequence !== copySequence.current || current?.target !== target) return
+      copyStore.set({ ...current, state })
+      if (resetTimer.current !== undefined) clearTimeout(resetTimer.current)
+      resetTimer.current = setTimeout(() => {
+        const current = copyStore.get()
+        if (current?.target === target) copyStore.set({ ...current, state: 'idle' })
+      }, 1_500)
+    },
+    [copyStore],
+  )
 
   const [rootOpen, rootClose] = bracketOf(data)
-  const renderCopy = copyable
-    ? (target: RowTarget, persistent = false) => (
-        <JsonCopyAction
-          store={copyStore}
-          target={target}
-          persistent={persistent}
-          labels={labels}
-          onCopy={copy}
-          onClose={clearCopyTarget}
-        />
-      )
-    : undefined
+  const renderCopyContent = useCallback(
+    (target: RowTarget, persistent = false) => (
+      <JsonCopyAction
+        store={copyStore}
+        target={target}
+        persistent={persistent}
+        labels={labels}
+        onCopy={copy}
+        onClose={clearCopyTarget}
+      />
+    ),
+    [clearCopyTarget, copy, copyStore, labels],
+  )
+  const renderCopy = copyable ? renderCopyContent : undefined
 
   return (
     <div

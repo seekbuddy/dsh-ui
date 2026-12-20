@@ -56,7 +56,7 @@ bun run check       # typecheck, story coverage, API tables up to date
 
 ### 同步 DSH 层
 
-1. 选定 DSH 的 tag。用 `packages/client/ui-primitives/src` 覆盖 `src/`，用 `packages/client/ui-theme/src/styles` 覆盖 `src/styles/`，不动 `src/seekbuddy/`。用三方合并（旧 tag → 新 tag，应用到本仓库上）可以保留本地改动。
+1. 选定 DSH 的 tag。用 `packages/client/ui-primitives/src/client` 覆盖 `src/`，用 `packages/client/ui-theme/src/styles` 覆盖 `src/styles/`，不动 `src/seekbuddy/`。用三方合并（旧 tag → 新 tag，应用到本仓库上）可以保留本地改动；合并前先用 Prettier 格式化新旧两份上游源码（选项见 UPSTREAM.md），否则格式差异会变成冲突。
 2. 删除 UPSTREAM.md 中列为不镜像的文件，包括 `BrandWordmark.tsx` 和 `FishLogo.tsx`。
 3. 逐条核对 UPSTREAM.md 中的本地改动：重新应用，或者在上游已修复时删掉这条记录。
 4. 更新 UPSTREAM.md 和 THIRD_PARTY_NOTICES.md 里的 tag 与 commit，把 `@deepseek-ai/dsh-util-code-language` 钉到同一个 tag，并添加一条 CHANGELOG 记录（图标改名和删除导出属于 **Breaking**）。

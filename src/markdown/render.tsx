@@ -21,12 +21,12 @@ import { Fragment, createElement, useCallback, useState } from 'react'
 import type { Key, ReactNode } from 'react'
 import clsx from 'clsx'
 import type * as Md from 'mdast'
-import type {} from 'mdast-util-math'
 import { normalizeUri } from 'micromark-util-sanitize-uri'
 import type { CodeToolbarLabels } from '../CodeToolbar.tsx'
-import { CodeBlock } from './CodeBlock.tsx'
+import { FenceCodeBlock, FenceMathBlock } from './FenceBlocks.tsx'
 import { isExplicitFilePath, parseFileLink } from './file-link.ts'
 import { renderTexToReact } from './katex.tsx'
+import type {} from './math.ts'
 import { LinkIconMedium, classifyLinkPath } from '../LinkIcon.tsx'
 import { useMarkdownDelegate } from './MarkdownDelegate.tsx'
 import { HoverCard } from '../HoverCard.tsx'
@@ -432,30 +432,52 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
   // The replaced pipeline recovered the grammar id from the hast class with
   // /language-([\w-]+)/, which truncates at the first non-word character.
   const lang = language === undefined ? undefined : /^[\w-]+/.exec(language)?.[0]
-  if (!context.streaming && lang === 'math') {
-    // ```math fences render as display TeX once settled (rehype-katex parity);
-    // its text extraction saw the code block's trailing newline.
-    return <Fragment key={key}>{renderTexToReact(`${node.value}\n`, true)}</Fragment>
+  // Streaming keys are source offsets, stable while the fence grows, so the
+  // block instance (and its incremental highlight session) survives every
+  // chunk. A fence whose info string is still mid-chunk has no content yet and
+  // took the empty-fence arm above, so `lang` here is final.
+  if (lang === undefined) {
+    return <FenceCodeBlock key={key} code={node.value} streaming={context.streaming} labels={context.labels.code} />
   }
   return (
-    <CodeBlock
+    <MarkdownFenceSeat
       key={key}
-      // The replaced hast pipeline appended one synthetic newline that
-      // CodeBlock's display trim removes; feeding the bare value would make
-      // that trim eat a REAL trailing blank line inside the fence instead.
-      code={`${node.value}\n`}
       lang={lang}
-      // Streaming keys are source offsets, stable while the fence grows, so
-      // the CodeBlock instance (and its incremental highlight session)
-      // survives every chunk. A fence whose info string is still mid-chunk
-      // has no content yet and took the empty-fence arm above, so `lang`
-      // here is final: it can never re-resolve to a different grammar.
+      meta={node.meta ?? undefined}
+      code={node.value}
       streaming={context.streaming}
-      copyLabel={context.labels.code.copyLabel}
-      copiedLabel={context.labels.code.copiedLabel}
-      toolbarLabels={context.labels.code.toolbarLabels}
+      labels={context.labels.code}
     />
   )
+}
+
+/**
+ * One fence whose language is final: the delegate's renderer when the owner
+ * supplies one, otherwise the built-in math and code blocks. Reading the
+ * delegate in this Component rather than in the render pass lets cached
+ * streaming elements follow a provider change.
+ */
+function MarkdownFenceSeat({
+  lang,
+  meta,
+  code,
+  streaming,
+  labels,
+}: {
+  readonly lang: string
+  readonly meta: string | undefined
+  readonly code: string
+  readonly streaming: boolean
+  readonly labels: MarkdownCodeLabels
+}): ReactNode {
+  const { renderCode } = useMarkdownDelegate()
+  if (renderCode !== undefined) {
+    // The seat box spaces the fence among its siblings, so the delegate's blocks carry no margins of their own.
+    return <div className={css.fenceSeat}>{renderCode({ lang: lang.toLowerCase(), code, streaming, meta })}</div>
+  }
+  // ```math fences render as display TeX once settled; while streaming they stay literal.
+  if (!streaming && lang === 'math') return <FenceMathBlock code={code} />
+  return <FenceCodeBlock lang={lang} code={code} streaming={streaming} labels={labels} />
 }
 
 /** A list is loose when it or any of its items is spread; every item then keeps its paragraphs. */
@@ -518,11 +540,8 @@ function renderTable(node: Md.Table, key: Key, context: MarkdownRenderContext): 
   const align = node.align ?? null
   const [headRow, ...bodyRows] = node.children
   const columns = align === null ? (headRow?.children.length ?? 0) : align.length
-  // Four or more columns read as a comparison matrix: the block keeps the
-  // table at natural width and exposes the stable `md-table-wide` hook so a
-  // hosting layout (the chat transcript) can widen it past the message
-  // column. Narrower tables — and any table inside a blockquote — fill the
-  // column and wrap instead (deepsuite chat TableWrapper parity).
+  // The stable `md-table-wide` hook lets hosts style comparison tables.
+  // Narrower tables and tables inside blockquotes use the fill layout.
   const wide = columns >= 4 && context.inBlockquote !== true
   return (
     // On hover-capable inputs, wide tables rest with overflow-x hidden (the

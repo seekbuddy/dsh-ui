@@ -1,7 +1,7 @@
 /** Anchor-preserving tooltips; an optional body portal escapes clipping containers and stacking contexts that cap the bubble's z-index. */
 
 import * as React from 'react'
-import { cloneElement, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { cloneElement, useCallback, useContext, useEffect, useId, useRef, useState, version } from 'react'
 import type {
   Context,
   FocusEventHandler,
@@ -46,6 +46,16 @@ interface AnchorProps {
 }
 
 type TooltipLabel = string | (() => string)
+
+/** React 19 keeps an element's ref in props and warns when code reads `element.ref`, where React 18 keeps it. */
+const REF_IN_PROPS = Number.parseInt(version, 10) >= 19
+
+/** Read the ref the anchor element was created with. */
+function anchorRef(anchor: ReactElement<AnchorProps>): Ref<HTMLElement> | undefined {
+  /* v8 ignore next -- React 18 arm; the unit suite runs against the single installed React major. */
+  if (!REF_IN_PROPS) return (anchor as ReactElement<AnchorProps> & { ref?: Ref<HTMLElement> }).ref
+  return anchor.props.ref
+}
 
 function clipped(anchor: HTMLElement): boolean {
   return [anchor, ...anchor.querySelectorAll<HTMLElement>('*')].some(
@@ -117,9 +127,8 @@ export function Tooltip({
   const id = useId()
   const [pinned, setPinned] = useState(false)
   const anchor = useRef<HTMLElement | null>(null)
-  // React 18 keeps the element's ref outside props; forward it so wrapping an
-  // anchor in Tooltip never silently severs the owner's ref.
-  const childRef = (children as ReactElement<AnchorProps> & { ref?: Ref<HTMLElement> }).ref
+  // Forward the anchor's own ref so wrapping it in Tooltip never silently severs the owner's ref.
+  const childRef = anchorRef(children)
   const mergedRef = useCallback(
     (el: HTMLElement | null) => {
       anchor.current = el

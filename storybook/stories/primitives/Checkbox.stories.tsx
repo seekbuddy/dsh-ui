@@ -54,3 +54,6 @@ export const Group: Story = {
 
 /** 锁定：`disabled` + `title` 说明原因。 */
 export const Disabled: Story = { args: { checked: true, disabled: true, title: '由管理员统一设置' } }
+
+/** 半选：`indeterminate` 表示一组里只勾了一部分，读屏报「部分选中」。`dsh-v0.3.0-rc.4` 新增。 */
+export const Indeterminate: Story = { args: { label: '全部扩展', indeterminate: true } }

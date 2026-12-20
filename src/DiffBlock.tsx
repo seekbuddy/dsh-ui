@@ -199,6 +199,10 @@ export function DiffBlock({ diffs, labels, maxLines = DEFAULT_DIFF_MAX_LINES, cl
     setExpanded((value) => !value)
   }, [])
 
+  const onWrap = useCallback(() => {
+    setWrapped((value) => !value)
+  }, [])
+
   if (rows.length === 0) return null
 
   const hidden = rows.length - maxLines
@@ -220,9 +224,7 @@ export function DiffBlock({ diffs, labels, maxLines = DEFAULT_DIFF_MAX_LINES, cl
         copied={copied}
         wrapped={wrapped}
         onCopy={onCopy}
-        onWrap={() => {
-          setWrapped((value) => !value)
-        }}
+        onWrap={onWrap}
       />
       <div className={css.body}>
         {head.map((row, index) => (

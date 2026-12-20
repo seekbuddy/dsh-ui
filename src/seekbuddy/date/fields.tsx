@@ -1,9 +1,10 @@
 import clsx from 'clsx'
-import { useAnchoredPosition, useDismissOnOutsidePointer } from '@seekbuddy/dsh-ui'
+import { useDismissOnOutsidePointer } from '@seekbuddy/dsh-ui'
 import { IconClockOutlineRegular } from '@seekbuddy/dsh-ui/icons'
 import { useCallback, useId, useRef, useState } from 'react'
 import type { CSSProperties, FocusEvent, KeyboardEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useAnchoredPosition } from '../useAnchoredPosition.ts'
 import { DatePicker } from './DatePicker.tsx'
 import type { DatePickerProps } from './DatePicker.tsx'
 import { DateRangePicker } from './DateRangePicker.tsx'
@@ -36,7 +37,7 @@ const MEASURE_STYLE: CSSProperties = { visibility: 'hidden', left: 0, top: 0 }
 /**
  * Shared trigger + portaled popover for the three fields: an input-looking
  * `<button aria-haspopup="dialog" aria-expanded>` and a `role="dialog"` panel anchored below it
- * (upstream `useAnchoredPosition`), dismissed by an outside pointer (`useDismissOnOutsidePointer`),
+ * (`useAnchoredPosition`), dismissed by an outside pointer (`useDismissOnOutsidePointer`),
  * Escape, or focus leaving the panel. Closing through Escape or a pick moves focus back to the
  * trigger; an outside click leaves focus where the user put it.
  */

@@ -39,3 +39,11 @@ export const Truncated: Story = {
     </div>
   ),
 }
+
+/** `summary`：原文是长结构化内容时，行内显示标签和正文，悬停卡片显示标题、位置与正文。`dsh-v0.3.0-rc.4` 新增。 */
+export const WithSummary: Story = {
+  args: {
+    text: '<review path="src/retry.ts" lines="12-18">这里要加上限</review>',
+    summary: { label: '评论', title: 'src/retry.ts', detail: '第 12–18 行', body: '这里要加上限' },
+  },
+}

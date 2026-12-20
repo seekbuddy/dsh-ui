@@ -106,6 +106,10 @@ export function ReadBlock({
     setExpanded((value) => !value)
   }, [])
 
+  const onWrap = useCallback(() => {
+    setWrapped((value) => !value)
+  }, [])
+
   const hidden = lines.length - maxLines
   const capped = hidden > 0 && !expanded
   const headLines = Math.ceil(maxLines / 2)
@@ -151,9 +155,7 @@ export function ReadBlock({
         wrapped={wrapped}
         // Empty files must not replace the clipboard with empty text.
         onCopy={lines.length > 0 ? onCopy : undefined}
-        onWrap={() => {
-          setWrapped((value) => !value)
-        }}
+        onWrap={onWrap}
       />
       <div className={cardCss.body}>
         {rows(capped ? paired.slice(0, headLines) : paired)}

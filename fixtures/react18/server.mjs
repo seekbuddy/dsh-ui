@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Button } from '@seekbuddy/dsh-ui'
+import * as icons from '@seekbuddy/dsh-ui/icons'
 import { Card } from '@seekbuddy/dsh-ui/seekbuddy/card'
 import { Empty } from '@seekbuddy/dsh-ui/seekbuddy/empty'
 import { Spinner } from '@seekbuddy/dsh-ui/seekbuddy/spinner'
@@ -23,6 +24,20 @@ import {
 
 const html = renderToString(createElement(Button, { variant: 'primary' }, 'React 18'))
 if (!html.includes('React 18')) throw new Error('server render did not produce Button content')
+// Icons must carry their own artwork: a `<use>` reference draws nothing outside a DSH host.
+const iconNames = Object.keys(icons).filter((name) => /^Icon.*(?:Regular|Medium)$/.test(name))
+if (iconNames.length === 0) throw new Error('the icons entry exports no product icons')
+for (const name of iconNames) {
+  const icon = renderToString(createElement(icons[name], { size: 12 }))
+  if (
+    icon.includes('<use') ||
+    !icon.includes('viewBox="') ||
+    !icon.includes('height="12"') ||
+    !/<(?:path|circle|rect)\b/.test(icon)
+  ) {
+    throw new Error(`server render of ${name} did not draw its artwork inline`)
+  }
+}
 const card = renderToString(createElement(Card, { as: 'li', padding: 'sm', interactive: true, id: 'c1' }, 'Card body'))
 if (
   !card.startsWith('<li') ||

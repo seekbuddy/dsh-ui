@@ -94,7 +94,7 @@ const meta = {
 
 **什么时候用**：输入框上方弹出的候选列表——锚点离视口顶边越近（或窗口越矮），列表越要收紧并内部滚动，而不是被截掉顶部。\`signal\` 传会移动锚点的渲染状态（打开态、输入框行数），它变了就重新测量。
 
-**什么时候不用**：向下生长的面板（那是底边撞视口，用 [useAnchoredPosition](?path=/docs/镜像层（上游同步）-hooks-useanchoredposition--docs) 的夹紧）；面板高度固定或本来就不会超出视口；已内置定位的 Menu。
+**什么时候不用**：向下生长的面板（那是底边撞视口，直接用 CSS \`max-height\` 或 Anchor Positioning）；面板高度固定或本来就不会超出视口；已内置定位的 Menu。
 
 **可访问性**：hook 只返回一个数字。面板自己要 \`overflow: auto\` 让被收紧的部分可滚动，并给列表正确的 \`role\`（listbox / menu）与可访问名；收紧后键盘导航到的选项应 \`scrollIntoView\`。
 

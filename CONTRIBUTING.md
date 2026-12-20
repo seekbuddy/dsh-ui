@@ -57,7 +57,7 @@ A new extra component should be needed by more than one product surface and stay
 
 ### Synchronizing the DSH layer
 
-1. Pick the DSH tag. Copy `packages/client/ui-primitives/src` over `src/` and `packages/client/ui-theme/src/styles` over `src/styles/`, leaving `src/seekbuddy/` untouched. A three-way merge (previous tag → new tag, applied onto this repository) keeps the local changes.
+1. Pick the DSH tag. Copy `packages/client/ui-primitives/src/client` over `src/` and `packages/client/ui-theme/src/styles` over `src/styles/`, leaving `src/seekbuddy/` untouched. A three-way merge (previous tag → new tag, applied onto this repository) keeps the local changes; format both upstream trees with Prettier first (options in UPSTREAM.md), or formatting differences show up as conflicts.
 2. Delete the files UPSTREAM.md lists as not mirrored, including `BrandWordmark.tsx` and `FishLogo.tsx`.
 3. Walk through every local change in UPSTREAM.md: re-apply it, or drop the entry if upstream fixed the issue.
 4. Update the tag and commit in UPSTREAM.md and THIRD_PARTY_NOTICES.md, pin `@deepseek-ai/dsh-util-code-language` to the same tag, and add a CHANGELOG entry (icon renames and removed exports are **Breaking**).

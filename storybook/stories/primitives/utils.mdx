@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Meta } from '@storybook/addon-docs/blocks'
 import {
   Button,
@@ -11,9 +11,11 @@ import {
   isMobileDevice,
   MENU_TRANSITION_MS,
   pointerModality,
-  rankByName,
   ReferenceChip,
+  MarqueeText,
   useClipboardCopy,
+  useHoverMarquee,
+  usePointerGrace,
   useRowDragPreview,
   UserTextRun,
   relativeTime,
@@ -24,7 +26,7 @@ import {
 
 # 工具函数
 
-根入口 `@seekbuddy/dsh-ui` 导出的、与具体组件无关的轻量工具：`writeClipboard`、`relativeTime`，`dsh-v0.1.5-rc.2` 新增的 `fileSizeText`、`rankByName`，`dsh-v0.1.7-rc.1` 新增的 `isDarwinDesktop`，`dsh-v0.1.7-rc.2` 新增的 `focusWithoutRing`、`observeComposition`，`dsh-v0.2.0-rc.2` 新导出的 `pointerModality`，以及 `dsh-v0.2.2-rc.1` 新增的用户文本片段 `UserTextRun` / `ReferenceChip`、`useClipboardCopy`、`useRowDragPreview`、`isMobileDevice` 和两个常量 `MENU_TRANSITION_MS`、`DOCUMENT_ZOOM`。都是上游同步件，源码不改；下面的输出都是页面加载时**实际调用**的结果，不是手抄。
+根入口 `@seekbuddy/dsh-ui` 导出的、与具体组件无关的轻量工具：`writeClipboard`、`relativeTime`，`dsh-v0.1.5-rc.2` 新增的 `fileSizeText`，`dsh-v0.1.7-rc.1` 新增的 `isDarwinDesktop`，`dsh-v0.1.7-rc.2` 新增的 `focusWithoutRing`、`observeComposition`，`dsh-v0.2.0-rc.2` 新导出的 `pointerModality`，以及 `dsh-v0.2.2-rc.1` 新增的用户文本片段 `UserTextRun` / `ReferenceChip`、`useClipboardCopy`、`useRowDragPreview`、`isMobileDevice` 和两个常量 `MENU_TRANSITION_MS`、`DOCUMENT_ZOOM`，`dsh-v0.3.0-rc.4` 新导出的 `usePointerGrace`、`useHoverMarquee`。都是上游同步件，源码不改；下面的输出都是页面加载时**实际调用**的结果，不是手抄。
 
 export const cardStyle = {
   display: 'grid',
@@ -319,51 +321,6 @@ export const FileSizeTable = () => (
 
 <FileSizeTable />
 
-## rankByName
-
-```ts
-function rankByName<T extends { readonly name: string }>(items: readonly T[], rawQuery: string): readonly T[]
-```
-
-**定位**：`/` 菜单候选的统一排序。查询（不区分大小写）必须是候选名的**有序子序列**才算命中；命中后先按"是否前缀"排，再按对齐得分排（名字开头与 `-` / `_` 分隔后的字符、连续命中加分，跳过的字符扣分），得分相同保持输入顺序。空查询原样返回输入列表。`dsh-v0.1.5-rc.2` 新增。
-
-**什么时候用**：slash 命令、技能、提示词这类"输几个字母挑一个"的候选列表。
-
-**什么时候不用**：全文搜索或按描述搜索（它只看 `name`）；需要高亮命中字符（它只排序，不返回命中位置）。
-
-**可访问性**：不适用（无 UI）。
-
-**相关 token**：无。
-
-输入查询试试（排序结果是页面上现算的）：
-
-export const COMMANDS = [
-  'review',
-  'review-pr',
-  'refactor',
-  'release-notes',
-  'run-tests',
-  'fix-bug',
-  'foo-bar',
-  'fabulous',
-  'format',
-].map((name) => ({ name }))
-
-export const RankDemo = () => {
-  const [query, setQuery] = useState('rv')
-  const ranked = rankByName(COMMANDS, query)
-  return (
-    <div style={cardStyle}>
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="输入查询，例如 rv、fb、re" />
-      <output style={statusStyle}>
-        {ranked.length === 0 ? '无命中' : ranked.map((item) => item.name).join(' → ')}
-      </output>
-    </div>
-  )
-}
-
-<RankDemo />
-
 ## `isDarwinDesktop()`
 
 是否运行在 **macOS 桌面壳**里：Electron preload 会给 `<html>` 打 `data-platform="darwin"`，纯 Web 永远不设。上游用它给 hiddenInset 标题栏让出红绿灯的位置。**渲染时读**，别在模块顶层缓存——这个标记可能晚到 DOMContentLoaded 才出现。`dsh-v0.1.7-rc.1` 新增。
@@ -489,3 +446,54 @@ export const PointerModalityDemo = () => {
 }
 
 <PointerModalityDemo />
+
+## `usePointerGrace(close)`
+
+指针离开后**延迟 200ms** 再关闭弹层：返回 `{ arm, cancel }`，离开时调 `arm()`，回到触发器或进入弹层时调 `cancel()`。`Menu` 和 `HoverCard` 内部用的就是它。`dsh-v0.3.0-rc.4` 起公开导出。
+
+**什么时候用**：自己写的悬停弹层，触发器和弹层之间有空隙。
+
+**什么时候不用**：`Menu` / `HoverCard` 已经内置；点击打开的弹层用 `useDismissOnOutsidePointer`。
+
+**可访问性**：只管指针。键盘的打开、Escape 关闭由调用方处理。
+
+**相关 token**：无。
+
+export const PointerGraceDemo = () => {
+  const [open, setOpen] = useState(false)
+  const { arm, cancel } = usePointerGrace(() => setOpen(false))
+  return (
+    <div style={cardStyle}>
+      <span
+        onPointerEnter={() => {
+          cancel()
+          setOpen(true)
+        }}
+        onPointerLeave={arm}
+      >
+        悬停这里
+      </span>
+      <output style={statusStyle}>{open ? '打开（离开 200ms 后关闭，期间移回来会取消）' : '已关闭'}</output>
+    </div>
+  )
+}
+
+<PointerGraceDemo />
+
+## `useHoverMarquee(ref, options?)`
+
+让 `MarqueeText` 在所在行被悬停时滚动，返回要展开到**行**上的 `onPointerEnter` / `onPointerLeave`；`hold: true` 时不悬停也滚动。完整说明见 MarqueeText 页。`dsh-v0.3.0-rc.4` 新增。
+
+export const HoverMarqueeDemo = () => {
+  const ref = useRef(null)
+  const marquee = useHoverMarquee(ref)
+  return (
+    <div style={{ ...cardStyle, width: 220 }} {...marquee}>
+      <MarqueeText ref={ref} style={{ maxWidth: '100%' }}>
+        把支付模块的重试逻辑改成指数退避并补上单元测试
+      </MarqueeText>
+    </div>
+  )
+}
+
+<HoverMarqueeDemo />

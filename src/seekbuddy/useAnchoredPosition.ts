@@ -1,3 +1,7 @@
+/**
+ * Extension-layer copy of the hook DSH removed in 0.2.2-alpha.2 in favour of CSS Anchor Positioning; internal, not exported.
+ * Keeps the date fields working in browsers without that CSS.
+ */
 /** Synchronous placement for body-portaled panels with a viewport fixed-position containing block. */
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { overlayTopMargin } from './overlay-top-margin.ts'

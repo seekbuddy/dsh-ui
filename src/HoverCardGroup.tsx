@@ -1,4 +1,4 @@
-import { createContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useState, type PointerEvent, type ReactNode } from 'react'
 
 interface GroupState {
   isWarm: () => boolean
@@ -65,21 +65,29 @@ export function HoverCardGroup({
       },
     }
   })
+  const onPointerOverCapture = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      const overCard = group.containsCard(event.target)
+      if (event.currentTarget.contains(event.target as Node) || overCard) group.enter(overCard)
+    },
+    [group],
+  )
+  const onPointerOutCapture = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      const fromGroup = event.currentTarget.contains(event.target as Node) || group.containsCard(event.target)
+      const intoGroup =
+        (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) ||
+        group.containsCard(event.relatedTarget)
+      if (fromGroup && !intoGroup) group.leave()
+    },
+    [group],
+  )
   return (
     <HoverCardGroupContext.Provider value={group}>
       <Container
         className={className}
-        onPointerOverCapture={(event) => {
-          const overCard = group.containsCard(event.target)
-          if (event.currentTarget.contains(event.target as Node) || overCard) group.enter(overCard)
-        }}
-        onPointerOutCapture={(event) => {
-          const fromGroup = event.currentTarget.contains(event.target as Node) || group.containsCard(event.target)
-          const intoGroup =
-            (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) ||
-            group.containsCard(event.relatedTarget)
-          if (fromGroup && !intoGroup) group.leave()
-        }}
+        onPointerOverCapture={onPointerOverCapture}
+        onPointerOutCapture={onPointerOutCapture}
       >
         {children}
       </Container>
